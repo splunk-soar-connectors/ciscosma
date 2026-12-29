@@ -61,7 +61,9 @@ ASYNCOS_REPORT_COMPONENT = re.compile(r"[a-z][a-z0-9_]*")
 def validate_report_component(value: object, parameter_name: str) -> str:
     """Validate an AsyncOS report or counter name before path construction."""
     if not isinstance(value, str) or not ASYNCOS_REPORT_COMPONENT.fullmatch(value):
-        raise ValueError(f"Parameter '{parameter_name}' must be a lowercase AsyncOS report identifier")
+        raise ValueError(
+            f"Parameter '{parameter_name}' must be a lowercase AsyncOS report identifier"
+        )
     return quote(value, safe="")
 
 
@@ -73,7 +75,9 @@ class CiscoSmaConnector(BaseConnector):
         self._password = None
         self._verify = True
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_rest_call(
+        self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"
+    ):
         """Function that makes the REST call to the app.
 
         :param endpoint: REST endpoint that needs to be appended to the service address
@@ -87,7 +91,13 @@ class CiscoSmaConnector(BaseConnector):
         response obtained by making an API call
         """
         try:
-            kwargs = {"json": json, "data": data, "headers": headers, "params": params, "verify": self._verify}
+            kwargs = {
+                "json": json,
+                "data": data,
+                "headers": headers,
+                "params": params,
+                "verify": self._verify,
+            }
 
             response = requests.request(method, endpoint, **kwargs)
 
@@ -97,12 +107,15 @@ class CiscoSmaConnector(BaseConnector):
                 try:
                     resp_json = response.json()
                 except ValueError:
-                    return action_result.set_status(phantom.APP_ERROR, f"Invalid JSON response from server: {response.text}"), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, f"Invalid JSON response from server: {response.text}"
+                    ), None
 
                 if response.status_code != 200:
                     return (
                         action_result.set_status(
-                            phantom.APP_ERROR, f"API call failed. Status code: {response.status_code}. Response: {response.text}"
+                            phantom.APP_ERROR,
+                            f"API call failed. Status code: {response.status_code}. Response: {response.text}",
                         ),
                         None,
                     )
@@ -113,7 +126,8 @@ class CiscoSmaConnector(BaseConnector):
                 if response.status_code != 200:
                     return (
                         action_result.set_status(
-                            phantom.APP_ERROR, f"API call failed. Status code: {response.status_code}. Response: {response.text}"
+                            phantom.APP_ERROR,
+                            f"API call failed. Status code: {response.status_code}. Response: {response.text}",
                         ),
                         None,
                     )
@@ -121,11 +135,24 @@ class CiscoSmaConnector(BaseConnector):
                 return phantom.APP_SUCCESS, response
 
         except requests.exceptions.RequestException as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Error connecting to server: {e!s}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error connecting to server: {e!s}"
+            ), None
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Error making REST call: {e!s}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error making REST call: {e!s}"
+            ), None
 
-    def _make_authenticated_request(self, action_result, endpoint, headers=None, params=None, data=None, json_data=None, method="get"):
+    def _make_authenticated_request(
+        self,
+        action_result,
+        endpoint,
+        headers=None,
+        params=None,
+        data=None,
+        json_data=None,
+        method="get",
+    ):
         """Function that makes authenticated REST calls to the app with auth details.
 
         :param endpoint: REST endpoint that needs to be appended to the service address
@@ -146,7 +173,9 @@ class CiscoSmaConnector(BaseConnector):
         basic_auth = base64.b64encode(f"{self._username}:{self._password}".encode()).decode()
         headers.update({"Authorization": f"Basic {basic_auth}"})
 
-        ret_val, resp_json = self._make_rest_call(url, action_result, headers, params, data, json_data, method)
+        ret_val, resp_json = self._make_rest_call(
+            url, action_result, headers, params, data, json_data, method
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -220,7 +249,11 @@ class CiscoSmaConnector(BaseConnector):
                 f.write(content if isinstance(content, bytes) else content.encode())
 
             # Add to vault
-            vault_ret = Vault.add_attachment(file_location=tmp_file_path, container_id=self.get_container_id(), file_name=filename)
+            vault_ret = Vault.add_attachment(
+                file_location=tmp_file_path,
+                container_id=self.get_container_id(),
+                file_name=filename,
+            )
 
             try:
                 os.unlink(tmp_file_path)
@@ -228,7 +261,12 @@ class CiscoSmaConnector(BaseConnector):
                 pass
 
             if not vault_ret.get("succeeded"):
-                return False, None, None, f"Error adding file to vault: {vault_ret.get('message', 'Unknown error')}"
+                return (
+                    False,
+                    None,
+                    None,
+                    f"Error adding file to vault: {vault_ret.get('message', 'Unknown error')}",
+                )
 
             vault_id = vault_ret.get("vault_id")
             if not vault_id:
@@ -254,12 +292,18 @@ class CiscoSmaConnector(BaseConnector):
 
         list_type = param.get("list_type", "safelist").lower()
         if list_type not in CISCOSMA_VALID_LIST_TYPES:
-            action_result.set_status(phantom.APP_ERROR, f"Invalid parameter 'list_type'. Must be one of: {CISCOSMA_VALID_LIST_TYPES}")
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Invalid parameter 'list_type'. Must be one of: {CISCOSMA_VALID_LIST_TYPES}",
+            )
             return action_result, None, None
 
         view_by = param.get("view_by", "recipient")
         if view_by not in CISCOSMA_VALID_LIST_VIEW_BY:
-            action_result.set_status(phantom.APP_ERROR, f"Invalid parameter 'view_by'. Must be one of: {CISCOSMA_VALID_LIST_VIEW_BY}")
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Invalid parameter 'view_by'. Must be one of: {CISCOSMA_VALID_LIST_VIEW_BY}",
+            )
             return action_result, None, None
 
         payload = {"quarantineType": "spam", "viewBy": view_by}
@@ -272,7 +316,10 @@ class CiscoSmaConnector(BaseConnector):
             if action == "delete":
                 recipient_list = param.get("recipient_list")
                 if not recipient_list:
-                    action_result.set_status(phantom.APP_ERROR, "Parameter 'recipient_list' is required when view_by is 'recipient'")
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Parameter 'recipient_list' is required when view_by is 'recipient'",
+                    )
                     return action_result, None, None
 
                 # Convert to list
@@ -282,12 +329,18 @@ class CiscoSmaConnector(BaseConnector):
             else:
                 recipient_addresses = param.get("recipient_addresses")
                 if not recipient_addresses:
-                    action_result.set_status(phantom.APP_ERROR, "Parameter 'recipient_addresses' is required when view_by is 'recipient'")
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Parameter 'recipient_addresses' is required when view_by is 'recipient'",
+                    )
                     return action_result, None, None
 
                 sender_list = param.get("sender_list")
                 if not sender_list:
-                    action_result.set_status(phantom.APP_ERROR, "Parameter 'sender_list' is required when view_by is 'recipient'")
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Parameter 'sender_list' is required when view_by is 'recipient'",
+                    )
                     return action_result, None, None
 
                 # Convert to list
@@ -303,7 +356,10 @@ class CiscoSmaConnector(BaseConnector):
             if action == "delete":
                 sender_list = param.get("sender_list")
                 if not sender_list:
-                    action_result.set_status(phantom.APP_ERROR, "Parameter 'sender_list' is required when view_by is 'sender'")
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Parameter 'sender_list' is required when view_by is 'sender'",
+                    )
                     return action_result, None, None
 
                 # Convert to list
@@ -313,12 +369,18 @@ class CiscoSmaConnector(BaseConnector):
             else:
                 sender_addresses = param.get("sender_addresses")
                 if not sender_addresses:
-                    action_result.set_status(phantom.APP_ERROR, "Parameter 'sender_addresses' is required when view_by is 'sender'")
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Parameter 'sender_addresses' is required when view_by is 'sender'",
+                    )
                     return action_result, None, None
 
                 recipient_list = param.get("recipient_list")
                 if not recipient_list:
-                    action_result.set_status(phantom.APP_ERROR, "Parameter 'recipient_list' is required when view_by is 'sender'")
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Parameter 'recipient_list' is required when view_by is 'sender'",
+                    )
                     return action_result, None, None
 
                 # Convert to list
@@ -330,7 +392,9 @@ class CiscoSmaConnector(BaseConnector):
                 payload["senderAddresses"] = sender_addresses
                 payload["recipientList"] = recipient_list
 
-        endpoint = CISCOSMA_SAFELIST_ENDPOINT if list_type == "safelist" else CISCOSMA_BLOCKLIST_ENDPOINT
+        endpoint = (
+            CISCOSMA_SAFELIST_ENDPOINT if list_type == "safelist" else CISCOSMA_BLOCKLIST_ENDPOINT
+        )
 
         return action_result, payload, endpoint
 
@@ -340,7 +404,9 @@ class CiscoSmaConnector(BaseConnector):
         self.save_progress("Connecting to Cisco SMA...")
 
         # Simple test for connection
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_GET_SUBSCRIPTION_ENDPOINT)
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_GET_SUBSCRIPTION_ENDPOINT
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -357,7 +423,9 @@ class CiscoSmaConnector(BaseConnector):
         start_date = param.get("start_date")
         end_date = param.get("end_date")
         if not start_date or not end_date:
-            return action_result.set_status(phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required"
+            )
 
         start_date = self._parse_and_format_date(start_date, zero_seconds=True)
         end_date = self._parse_and_format_date(end_date, zero_seconds=True)
@@ -365,7 +433,13 @@ class CiscoSmaConnector(BaseConnector):
         offset = param.get("offset", CISCOSMA_DEFAULT_LIST_OFFSET)
         limit = param.get("limit", CISCOSMA_DEFAULT_LIST_LIMIT)
 
-        params = {"startDate": start_date, "endDate": end_date, "quarantineType": "spam", "offset": offset, "limit": limit}
+        params = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "quarantineType": "spam",
+            "offset": offset,
+            "limit": limit,
+        }
 
         optional_params = {
             "order_by": "orderBy",
@@ -383,12 +457,16 @@ class CiscoSmaConnector(BaseConnector):
 
         if order_by := params.get("orderBy"):
             if order_by not in CISCOSMA_VALID_ORDER_BY:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid 'order_by' parameter. Must be one of: {CISCOSMA_VALID_ORDER_BY}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid 'order_by' parameter. Must be one of: {CISCOSMA_VALID_ORDER_BY}",
+                )
 
         if order_dir := params.get("orderDir"):
             if order_dir not in CISCOSMA_VALID_ORDER_DIRECTIONS:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Invalid 'order_direction' parameter. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}"
+                    phantom.APP_ERROR,
+                    f"Invalid 'order_direction' parameter. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}",
                 )
 
         if envelope_recipient_operator := params.get("envelopeRecipientFilterOperator"):
@@ -401,10 +479,13 @@ class CiscoSmaConnector(BaseConnector):
         if filter_operator := params.get("filterOperator"):
             if filter_operator not in CISCOSMA_VALID_FILTER_OPERATORS:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Invalid 'filter_operator' parameter. Must be one of: {CISCOSMA_VALID_FILTER_OPERATORS}"
+                    phantom.APP_ERROR,
+                    f"Invalid 'filter_operator' parameter. Must be one of: {CISCOSMA_VALID_FILTER_OPERATORS}",
                 )
 
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_SEARCH_MESSAGES_ENDPOINT, params=params)
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_SEARCH_MESSAGES_ENDPOINT, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -434,7 +515,9 @@ class CiscoSmaConnector(BaseConnector):
         start_date = param.get("start_date")
         end_date = param.get("end_date")
         if not start_date or not end_date:
-            return action_result.set_status(phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required"
+            )
 
         start_date = self._parse_and_format_date(start_date, zero_seconds=True)
         end_date = self._parse_and_format_date(end_date, zero_seconds=True)
@@ -442,11 +525,19 @@ class CiscoSmaConnector(BaseConnector):
         offset = param.get("offset", CISCOSMA_DEFAULT_LIST_OFFSET)
         limit = param.get("limit", CISCOSMA_DEFAULT_LIST_LIMIT)
 
-        params = {"startDate": start_date, "endDate": end_date, "quarantineType": "pvo", "offset": offset, "limit": limit}
+        params = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "quarantineType": "pvo",
+            "offset": offset,
+            "limit": limit,
+        }
 
         quarantines = param.get("quarantines")
         if not quarantines:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'quarantines' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'quarantines' is required"
+            )
         params["quarantines"] = quarantines
 
         optional_params = {
@@ -472,24 +563,34 @@ class CiscoSmaConnector(BaseConnector):
         if subject_filter := params.get("subjectFilterBy"):
             if subject_filter not in CISCOSMA_VALID_SUBJECT_FILTERS:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Invalid subject_filter_by. Must be one of: {CISCOSMA_VALID_SUBJECT_FILTERS}"
+                    phantom.APP_ERROR,
+                    f"Invalid subject_filter_by. Must be one of: {CISCOSMA_VALID_SUBJECT_FILTERS}",
                 )
 
         if size_filter := params.get("attachmentSizeFilterBy"):
             if size_filter not in CISCOSMA_VALID_SIZE_FILTERS:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Invalid attachment_size_filter_by. Must be one of: {CISCOSMA_VALID_SIZE_FILTERS}"
+                    phantom.APP_ERROR,
+                    f"Invalid attachment_size_filter_by. Must be one of: {CISCOSMA_VALID_SIZE_FILTERS}",
                 )
 
         if order_by := params.get("orderBy"):
             if order_by not in CISCOSMA_VALID_QUARANTINE_ORDER_BY:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid order_by. Must be one of: {CISCOSMA_VALID_QUARANTINE_ORDER_BY}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid order_by. Must be one of: {CISCOSMA_VALID_QUARANTINE_ORDER_BY}",
+                )
 
         if order_dir := params.get("orderDir"):
             if order_dir not in CISCOSMA_VALID_ORDER_DIRECTIONS:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid order_direction. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid order_direction. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}",
+                )
 
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_SEARCH_MESSAGES_ENDPOINT, params=params)
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_SEARCH_MESSAGES_ENDPOINT, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -501,7 +602,11 @@ class CiscoSmaConnector(BaseConnector):
             for message in messages:
                 action_result.add_data(message)
 
-            summary = {"total_messages": total_count, "messages_returned": len(messages), "quarantines": quarantines}
+            summary = {
+                "total_messages": total_count,
+                "messages_returned": len(messages),
+                "quarantines": quarantines,
+            }
             action_result.update_summary(summary)
 
         except Exception as e:
@@ -509,7 +614,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed search_general_quarantine_messages")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved quarantine messages")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved quarantine messages"
+        )
 
     def _handle_get_spam_quarantine_message_details(self, param):
         self.save_progress("Getting details for spam quarantine message...")
@@ -540,7 +647,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed get_spam_quarantine_message_details")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved message details")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved message details"
+        )
 
     def _handle_get_general_quarantine_message_details(self, param):
         self.save_progress("Getting details for general quarantine message...")
@@ -579,7 +688,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed get_general_quarantine_message_details")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved general quarantine message details")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved general quarantine message details"
+        )
 
     def _handle_release_spam_message(self, param):
         self.save_progress("Releasing spam message...")
@@ -593,11 +704,15 @@ class CiscoSmaConnector(BaseConnector):
         try:
             message_id = int(message_id)
         except ValueError:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer"
+            )
 
         payload = {"action": "release", "quarantineType": "spam", "mids": [message_id]}
 
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_RELEASE_MESSAGES_ENDPOINT, json_data=payload, method="post")
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_RELEASE_MESSAGES_ENDPOINT, json_data=payload, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -606,7 +721,10 @@ class CiscoSmaConnector(BaseConnector):
             release_data = response.get("data", {})
             action_result.add_data(release_data)
 
-            summary = {"total_released": release_data.get("totalCount", 0), "action": release_data.get("action")}
+            summary = {
+                "total_released": release_data.get("totalCount", 0),
+                "action": release_data.get("action"),
+            }
             action_result.update_summary(summary)
 
         except Exception as e:
@@ -627,16 +745,27 @@ class CiscoSmaConnector(BaseConnector):
         if not message_id:
             return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' is required")
         if not quarantine_name:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'quarantine_name' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'quarantine_name' is required"
+            )
 
         try:
             message_id = int(message_id)
         except ValueError:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer"
+            )
 
-        payload = {"action": "release", "quarantineType": "pvo", "quarantineName": quarantine_name, "mids": [message_id]}
+        payload = {
+            "action": "release",
+            "quarantineType": "pvo",
+            "quarantineName": quarantine_name,
+            "mids": [message_id],
+        }
 
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_RELEASE_MESSAGES_ENDPOINT, json_data=payload, method="post")
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_RELEASE_MESSAGES_ENDPOINT, json_data=payload, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -657,7 +786,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed release_general_quarantine_message")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully released message from general quarantine")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully released message from general quarantine"
+        )
 
     def _handle_delete_spam_message(self, param):
         self.save_progress("Deleting spam message...")
@@ -671,7 +802,9 @@ class CiscoSmaConnector(BaseConnector):
         try:
             message_id = int(message_id)
         except ValueError:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer"
+            )
 
         payload = {"quarantineType": "spam", "mids": [message_id]}
 
@@ -686,7 +819,10 @@ class CiscoSmaConnector(BaseConnector):
             delete_data = response.get("data", {})
             action_result.add_data(delete_data)
 
-            summary = {"total_deleted": delete_data.get("totalCount", 0), "action": delete_data.get("action")}
+            summary = {
+                "total_deleted": delete_data.get("totalCount", 0),
+                "action": delete_data.get("action"),
+            }
             action_result.update_summary(summary)
 
         except Exception as e:
@@ -707,13 +843,17 @@ class CiscoSmaConnector(BaseConnector):
         if not message_id:
             return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' is required")
         if not quarantine_name:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'quarantine_name' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'quarantine_name' is required"
+            )
 
         try:
             # This should be acceptable validation as the mid is just a number
             message_id = int(message_id)
         except ValueError:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer"
+            )
 
         payload = {"quarantineType": "pvo", "quarantineName": quarantine_name, "mids": [message_id]}
 
@@ -740,7 +880,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed delete_general_quarantine_message")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully deleted message from general quarantine")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully deleted message from general quarantine"
+        )
 
     def _handle_search_tracking_messages(self, param):
         self.save_progress("Searching for tracking messages...")
@@ -750,7 +892,9 @@ class CiscoSmaConnector(BaseConnector):
         start_date = param.get("start_date")
         end_date = param.get("end_date")
         if not start_date or not end_date:
-            return action_result.set_status(phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required"
+            )
 
         start_date = self._parse_and_format_date(start_date, zero_seconds=True)
         end_date = self._parse_and_format_date(end_date, zero_seconds=True)
@@ -759,14 +903,32 @@ class CiscoSmaConnector(BaseConnector):
         limit = param.get("limit", CISCOSMA_DEFAULT_LIST_LIMIT)
         search_option = param.get("search_option", "messages")
 
-        params = {"startDate": start_date, "endDate": end_date, "searchOption": search_option, "offset": offset, "limit": limit}
+        params = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "searchOption": search_option,
+            "offset": offset,
+            "limit": limit,
+        }
 
         # Filter pairs
         filter_pairs = {
-            ("sender_filter_operator", "sender_filter_value"): ("envelopeSenderfilterOperator", "envelopeSenderfilterValue"),
-            ("recipient_filter_operator", "recipient_filter_value"): ("envelopeRecipientfilterOperator", "envelopeRecipientfilterValue"),
-            ("subject_filter_operator", "subject_filter_value"): ("subjectfilterOperator", "subjectfilterValue"),
-            ("attachment_name_operator", "attachment_name_value"): ("attachmentNameOperator", "attachmentNameValue"),
+            ("sender_filter_operator", "sender_filter_value"): (
+                "envelopeSenderfilterOperator",
+                "envelopeSenderfilterValue",
+            ),
+            ("recipient_filter_operator", "recipient_filter_value"): (
+                "envelopeRecipientfilterOperator",
+                "envelopeRecipientfilterValue",
+            ),
+            ("subject_filter_operator", "subject_filter_value"): (
+                "subjectfilterOperator",
+                "subjectfilterValue",
+            ),
+            ("attachment_name_operator", "attachment_name_value"): (
+                "attachmentNameOperator",
+                "attachmentNameValue",
+            ),
         }
 
         for (op_param, val_param), (op_name, val_name) in filter_pairs.items():
@@ -776,7 +938,9 @@ class CiscoSmaConnector(BaseConnector):
                 params[op_name] = operator
                 params[val_name] = value
             elif operator or value:
-                return action_result.set_status(phantom.APP_ERROR, f"Both {op_param} and {val_param} must be provided together")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Both {op_param} and {val_param} must be provided together"
+                )
 
         optional_params = {
             "cisco_host": "ciscoHost",
@@ -789,7 +953,9 @@ class CiscoSmaConnector(BaseConnector):
             if value := param.get(param_name):
                 params[api_param] = value
 
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_SEARCH_TRACKING_MESSAGES_ENDPOINT, params=params)
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_SEARCH_TRACKING_MESSAGES_ENDPOINT, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -802,7 +968,11 @@ class CiscoSmaConnector(BaseConnector):
             for message in messages:
                 action_result.add_data(message)
 
-            summary = {"total_messages": total_count, "messages_returned": len(messages), "bad_records": bad_records}
+            summary = {
+                "total_messages": total_count,
+                "messages_returned": len(messages),
+                "bad_records": bad_records,
+            }
             action_result.update_summary(summary)
 
         except Exception as e:
@@ -810,7 +980,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed search_tracking_messages")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved tracking messages")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved tracking messages"
+        )
 
     def _handle_get_message_tracking_details(self, param):
         self.save_progress("Getting details for tracking message...")
@@ -822,17 +994,25 @@ class CiscoSmaConnector(BaseConnector):
         if not message_id:
             return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' is required")
         if not serial_number:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'serial_number' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'serial_number' is required"
+            )
 
         try:
             message_id = int(message_id)
         except ValueError:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'message_id' must be a valid integer"
+            )
 
         if param.get("start_date"):
-            param["start_date"] = self._parse_and_format_date(param.get("start_date"), zero_seconds=True)
+            param["start_date"] = self._parse_and_format_date(
+                param.get("start_date"), zero_seconds=True
+            )
         if param.get("end_date"):
-            param["end_date"] = self._parse_and_format_date(param.get("end_date"), zero_seconds=True)
+            param["end_date"] = self._parse_and_format_date(
+                param.get("end_date"), zero_seconds=True
+            )
 
         params = {"mid": message_id, "serialNumber": serial_number}
 
@@ -842,7 +1022,9 @@ class CiscoSmaConnector(BaseConnector):
             if value := param.get(param_name):
                 params[api_param] = value
 
-        ret_val, response = self._make_authenticated_request(action_result, CISCOSMA_GET_MESSAGE_TRACKING_DETAILS_ENDPOINT, params=params)
+        ret_val, response = self._make_authenticated_request(
+            action_result, CISCOSMA_GET_MESSAGE_TRACKING_DETAILS_ENDPOINT, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -863,7 +1045,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed get_message_tracking_details")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved message tracking details")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved message tracking details"
+        )
 
     def _handle_search_list(self, param):
         self.save_progress("Searching for list entries...")
@@ -872,26 +1056,38 @@ class CiscoSmaConnector(BaseConnector):
 
         list_type = param.get("list_type", "safelist").lower()
         if list_type not in CISCOSMA_VALID_LIST_TYPES:
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid parameter 'list_type'. Must be one of: {CISCOSMA_VALID_LIST_TYPES}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Invalid parameter 'list_type'. Must be one of: {CISCOSMA_VALID_LIST_TYPES}",
+            )
 
-        endpoint = CISCOSMA_SAFELIST_ENDPOINT if list_type == "safelist" else CISCOSMA_BLOCKLIST_ENDPOINT
+        endpoint = (
+            CISCOSMA_SAFELIST_ENDPOINT if list_type == "safelist" else CISCOSMA_BLOCKLIST_ENDPOINT
+        )
 
         params = {"action": "view", "quarantineType": "spam"}
 
         view_by = param.get("view_by", "recipient")
         if view_by not in CISCOSMA_VALID_LIST_VIEW_BY:
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid parameter 'view_by'. Must be one of: {CISCOSMA_VALID_LIST_VIEW_BY}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Invalid parameter 'view_by'. Must be one of: {CISCOSMA_VALID_LIST_VIEW_BY}",
+            )
         params["viewBy"] = view_by
 
         order_by = param.get("order_by", "recipient")
         if order_by not in CISCOSMA_VALID_LIST_ORDER_BY:
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid parameter 'order_by'. Must be one of: {CISCOSMA_VALID_LIST_ORDER_BY}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Invalid parameter 'order_by'. Must be one of: {CISCOSMA_VALID_LIST_ORDER_BY}",
+            )
         params["orderBy"] = order_by
 
         order_dir = param.get("order_direction", "desc")
         if order_dir not in CISCOSMA_VALID_ORDER_DIRECTIONS:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Invalid parameter 'order_direction'. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}"
+                phantom.APP_ERROR,
+                f"Invalid parameter 'order_direction'. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}",
             )
         params["orderDir"] = order_dir
 
@@ -903,7 +1099,10 @@ class CiscoSmaConnector(BaseConnector):
         # Handle search (only when orderBy=recipient)
         if search := param.get("search"):
             if order_by != "recipient":
-                return action_result.set_status(phantom.APP_ERROR, "Search parameter is only supported when order_by is set to 'recipient'")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Search parameter is only supported when order_by is set to 'recipient'",
+                )
             params["search"] = search
 
         ret_val, response = self._make_authenticated_request(action_result, endpoint, params=params)
@@ -918,7 +1117,11 @@ class CiscoSmaConnector(BaseConnector):
             for entry in entries:
                 action_result.add_data(entry)
 
-            summary = {"total_entries": total_count, "entries_returned": len(entries), "list_type": list_type}
+            summary = {
+                "total_entries": total_count,
+                "entries_returned": len(entries),
+                "list_type": list_type,
+            }
             action_result.update_summary(summary)
 
         except Exception as e:
@@ -926,7 +1129,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed search_list")
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully retrieved {list_type} entries")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully retrieved {list_type} entries"
+        )
 
     def _handle_add_list_entry(self, param):
         self.save_progress("Adding list entry...")
@@ -935,7 +1140,9 @@ class CiscoSmaConnector(BaseConnector):
         if payload is None:
             return action_result.get_status()
 
-        ret_val, response = self._make_authenticated_request(action_result, endpoint, json_data=payload, method="post")
+        ret_val, response = self._make_authenticated_request(
+            action_result, endpoint, json_data=payload, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -955,7 +1162,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed add_list_entry")
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully added entry in {summary['list_type']}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully added entry in {summary['list_type']}"
+        )
 
     def _handle_edit_list_entry(self, param):
         self.save_progress("Editing list entry...")
@@ -964,7 +1173,9 @@ class CiscoSmaConnector(BaseConnector):
         if payload is None:
             return action_result.get_status()
 
-        ret_val, response = self._make_authenticated_request(action_result, endpoint, json_data=payload, method="post")
+        ret_val, response = self._make_authenticated_request(
+            action_result, endpoint, json_data=payload, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -984,7 +1195,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed edit_list_entry")
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully edited entry in {summary['list_type']}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully edited entry in {summary['list_type']}"
+        )
 
     def _handle_delete_list_entry(self, param):
         self.save_progress("Deleting list entry...")
@@ -998,7 +1211,9 @@ class CiscoSmaConnector(BaseConnector):
         }
         action_result.update_summary(summary)
 
-        ret_val, response = self._make_authenticated_request(action_result, endpoint, json_data=payload, method="delete")
+        ret_val, response = self._make_authenticated_request(
+            action_result, endpoint, json_data=payload, method="delete"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1020,7 +1235,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed delete_list_entry")
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully deleted entries from {summary['list_type']}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully deleted entries from {summary['list_type']}"
+        )
 
     def _handle_get_statistics_report(self, param):
         self.save_progress("Getting statistics report...")
@@ -1032,18 +1249,28 @@ class CiscoSmaConnector(BaseConnector):
         report_type = param.get("report_type")
         device_type = param.get("device_type", "esa")
         if not start_date or not end_date:
-            return action_result.set_status(phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Both 'start_date' and 'end_date' parameters are required"
+            )
 
         start_date = self._parse_and_format_date(start_date, zero_minutes=True, zero_seconds=True)
         end_date = self._parse_and_format_date(end_date, zero_minutes=True, zero_seconds=True)
 
         if not report_type:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'report_type' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'report_type' is required"
+            )
 
         offset = param.get("offset", CISCOSMA_DEFAULT_LIST_OFFSET)
         limit = param.get("limit", CISCOSMA_DEFAULT_LIST_LIMIT)
 
-        params = {"startDate": start_date, "endDate": end_date, "device_type": device_type, "offset": offset, "limit": limit}
+        params = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "device_type": device_type,
+            "offset": offset,
+            "limit": limit,
+        }
 
         optional_params = {
             "query_type": "query_type",
@@ -1064,24 +1291,30 @@ class CiscoSmaConnector(BaseConnector):
         if order_dir := params.get("orderDir"):
             if order_dir not in CISCOSMA_VALID_ORDER_DIRECTIONS:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Invalid parameter 'order_direction'. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}"
+                    phantom.APP_ERROR,
+                    f"Invalid parameter 'order_direction'. Must be one of: {CISCOSMA_VALID_ORDER_DIRECTIONS}",
                 )
 
         if filter_op := params.get("filterOperator"):
             if filter_op not in CISCOSMA_VALID_FILTER_OPERATORS_REPORT:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Invalid parameter 'filter_operator'. Must be one of: {CISCOSMA_VALID_FILTER_OPERATORS_REPORT}"
+                    phantom.APP_ERROR,
+                    f"Invalid parameter 'filter_operator'. Must be one of: {CISCOSMA_VALID_FILTER_OPERATORS_REPORT}",
                 )
 
         counter = param.get("counter")
         try:
             encoded_report_type = validate_report_component(report_type, "report_type")
-            encoded_counter = validate_report_component(counter, "counter") if counter is not None else None
+            encoded_counter = (
+                validate_report_component(counter, "counter") if counter is not None else None
+            )
         except ValueError as exc:
             return action_result.set_status(phantom.APP_ERROR, str(exc))
 
         if encoded_counter:
-            endpoint = CISCOSMA_REPORTING_ENDPOINT.format(f"{encoded_report_type}/{encoded_counter}")
+            endpoint = CISCOSMA_REPORTING_ENDPOINT.format(
+                f"{encoded_report_type}/{encoded_counter}"
+            )
         else:
             endpoint = CISCOSMA_REPORTING_ENDPOINT.format(encoded_report_type)
 
@@ -1093,7 +1326,10 @@ class CiscoSmaConnector(BaseConnector):
         try:
             action_result.add_data(response.get("data", {}))
 
-            summary = {"report_type": report_type, "total_count": response.get("meta", {}).get("totalCount", 0)}
+            summary = {
+                "report_type": report_type,
+                "total_count": response.get("meta", {}).get("totalCount", 0),
+            }
             action_result.update_summary(summary)
 
         except Exception as e:
@@ -1101,7 +1337,9 @@ class CiscoSmaConnector(BaseConnector):
 
         self.save_progress("Successfully completed get_statistics_report")
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved statistics report")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved statistics report"
+        )
 
     def _handle_download_attachment(self, param):
         self.save_progress("Downloading attachment...")
@@ -1113,7 +1351,9 @@ class CiscoSmaConnector(BaseConnector):
         if not message_id:
             return action_result.set_status(phantom.APP_ERROR, "Parameter 'message_id' is required")
         if not attachment_id:
-            return action_result.set_status(phantom.APP_ERROR, "Parameter 'attachment_id' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter 'attachment_id' is required"
+            )
 
         params = {"mid": message_id, "attachmentId": attachment_id, "quarantineType": "pvo"}
 
@@ -1139,7 +1379,9 @@ class CiscoSmaConnector(BaseConnector):
 
             # Download and add to vault
             default_filename = f"attachment_{message_id}_{attachment_id}"
-            success, vault_id, filename, error_message = self._download_to_vault(action_result, response, default_filename)
+            success, vault_id, filename, error_message = self._download_to_vault(
+                action_result, response, default_filename
+            )
 
             if not success:
                 return action_result.set_status(phantom.APP_ERROR, error_message)
@@ -1151,15 +1393,23 @@ class CiscoSmaConnector(BaseConnector):
                 }
             )
 
-            summary = {"vault_id": vault_id, "filename": filename, "size": response.headers.get("Content-Length", "Unknown")}
+            summary = {
+                "vault_id": vault_id,
+                "filename": filename,
+                "size": response.headers.get("Content-Length", "Unknown"),
+            }
             action_result.update_summary(summary)
 
             self.save_progress("Successfully completed download_attachment")
 
-            return action_result.set_status(phantom.APP_SUCCESS, f"Successfully downloaded attachment '{filename}' to vault")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"Successfully downloaded attachment '{filename}' to vault"
+            )
 
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Error downloading attachment: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error downloading attachment: {e!s}"
+            )
 
     def initialize(self):
         config = self.get_config()
