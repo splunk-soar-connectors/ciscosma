@@ -54,7 +54,6 @@ from ciscosma_consts import (
     CISCOSMA_VALID_SUBJECT_FILTERS,
 )
 
-
 ASYNCOS_REPORT_COMPONENT = re.compile(r"[a-z][a-z0-9_]*")
 
 
