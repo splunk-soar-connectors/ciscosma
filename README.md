@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.0.0 <br>
 Product Vendor: Cisco <br>
 Product Name: Cisco Secure Email and Web Manager <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 App integration for Cisco SMA, Secure Email and Web Manager
 
