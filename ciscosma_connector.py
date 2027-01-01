@@ -238,7 +238,7 @@ class CiscoSmaConnector(BaseConnector):
             try:
                 decoded_content = base64.b64decode(content)
                 content = decoded_content
-            except:
+            except BaseException:
                 pass
 
             fd, tmp_file_path = tempfile.mkstemp(dir=Vault.get_vault_tmp_dir())
@@ -256,7 +256,7 @@ class CiscoSmaConnector(BaseConnector):
 
             try:
                 os.unlink(tmp_file_path)
-            except:
+            except BaseException:
                 pass
 
             if not vault_ret.get("succeeded"):
