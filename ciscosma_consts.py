@@ -1,4 +1,4 @@
-# File: ciscosma_consts.py
+# This source file is ciscosma_consts.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #
